@@ -69,7 +69,7 @@ export class ResultsService {
         ...listInclude,
         answers: {
           include: {
-            question: { select: { id: true, text: true, imageFile: true, order: true, points: true, options: { select: { id: true, text: true, order: true, isCorrect: true }, orderBy: { order: 'asc' } } } },
+            question: { select: { id: true, text: true, imageFile: true, order: true, points: true, options: { select: { id: true, text: true, imageFile: true, order: true, isCorrect: true }, orderBy: { order: 'asc' } } } },
           },
         },
         practiceQuestions: { select: { questionId: true, order: true } },

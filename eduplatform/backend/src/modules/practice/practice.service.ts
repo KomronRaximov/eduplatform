@@ -6,13 +6,13 @@ import { evaluateAnswers } from '../attempts/evaluate-answers';
 import { pickQuestions } from './practice.selection';
 import { QuestionStatsService } from './question-stats.service';
 
-export type PracticeQuestion = { id: string; text: string; imageFile: string | null; order: number; points: number; options: { id: string; text: string; order: number }[] };
+export type PracticeQuestion = { id: string; text: string; imageFile: string | null; order: number; points: number; options: { id: string; text: string; imageFile: string | null; order: number }[] };
 
 const WEAK_TOPIC_BELOW = 50;
 const PASS_PERCENTAGE = 50;
 const LEVELS: string[] = [Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD];
-const questionSelect = { id: true, text: true, imageFile: true, order: true, points: true, options: { orderBy: { order: 'asc' as const }, select: { id: true, text: true, order: true, isCorrect: true } } };
-const toPublic = (q: { id: string; text: string; imageFile: string | null; order: number; points: number; options: { id: string; text: string; order: number }[] }): PracticeQuestion => ({ id: q.id, text: q.text, imageFile: q.imageFile, order: q.order, points: q.points, options: q.options.map(o => ({ id: o.id, text: o.text, order: o.order })) });
+const questionSelect = { id: true, text: true, imageFile: true, order: true, points: true, options: { orderBy: { order: 'asc' as const }, select: { id: true, text: true, imageFile: true, order: true, isCorrect: true } } };
+const toPublic = (q: { id: string; text: string; imageFile: string | null; order: number; points: number; options: { id: string; text: string; imageFile: string | null; order: number }[] }): PracticeQuestion => ({ id: q.id, text: q.text, imageFile: q.imageFile, order: q.order, points: q.points, options: q.options.map(o => ({ id: o.id, text: o.text, imageFile: o.imageFile, order: o.order })) });
 const shuffle = <T>(items: T[]): T[] => { const copy = [...items]; for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; } return copy; };
 
 @Injectable()

@@ -164,8 +164,10 @@ export class AdminService {
   async deleteTopic(id: string) {
     await this.topic(id);
     const uploads = await this.prisma.video.findMany({ where: { topicId: id, fileName: { not: null } }, select: { fileName: true } });
+    const images = await this.questionImages({ test: { topicId: id } });
     await this.deleteGuarded(() => this.prisma.topic.delete({ where: { id } }), 'Bu mavzudagi testlarda urinishlar mavjud, mavzuni o‘chirib bo‘lmaydi');
     await Promise.all(uploads.map(video => this.videoFiles.remove(video.fileName)));
+    await Promise.all(images.map((file) => removeQuestionImage(file)));
     return { success: true };
   }
 
@@ -219,7 +221,9 @@ export class AdminService {
 
   async deleteTest(id: string) {
     await this.test(id);
+    const images = await this.questionImages({ testId: id });
     await this.deleteGuarded(() => this.prisma.test.delete({ where: { id } }), 'Bu testda urinishlar mavjud, uni o‘chirib bo‘lmaydi');
+    await Promise.all(images.map((file) => removeQuestionImage(file)));
     return { success: true };
   }
 
@@ -236,12 +240,17 @@ export class AdminService {
     if (dto.imageFile && !questionImageExists(dto.imageFile)) {
       throw new BadRequestException('Savol rasmi topilmadi, rasmni qayta yuklang');
     }
+
+    for (const option of dto.options) {
+      if (!option.text.trim() && !option.imageFile) throw new BadRequestException('Har bir variantda matn yoki rasm bo‘lishi kerak');
+      if (option.imageFile && !questionImageExists(option.imageFile)) throw new BadRequestException('Variant rasmi topilmadi, rasmni qayta yuklang');
+    }
   }
 
   async createQuestion(testId: string, dto: CreateQuestionDto) {
     await this.test(testId);
     this.validateOptions(dto);
-    const options = dto.options.map(({ text, order, isCorrect }) => ({ text, order, isCorrect }));
+    const options = dto.options.map(({ text, order, isCorrect, imageFile }) => ({ text, order, isCorrect, imageFile: imageFile ?? null }));
     return this.orderGuarded(() => this.prisma.question.create({
       data: {
         testId,
@@ -261,7 +270,7 @@ export class AdminService {
    * `id`siz variant yangi yaratiladi, ro'yxatda yo'q variant o'chiriladi.
    */
   async updateQuestion(id: string, dto: UpdateQuestionDto) {
-    const question = await this.prisma.question.findUnique({ where: { id }, include: { options: { select: { id: true } } } });
+    const question = await this.prisma.question.findUnique({ where: { id }, include: { options: { select: { id: true, imageFile: true } } } });
     if (!question) throw new NotFoundException('Savol topilmadi');
 
     this.validateOptions(dto);
@@ -272,9 +281,10 @@ export class AdminService {
     }
     const updated = await this.orderGuarded(() => this.prisma.$transaction(async (tx) => {
       await tx.answerOption.deleteMany({ where: { questionId: id, id: { notIn: keptIds } } });
-      for (const { id: optionId, text, order, isCorrect } of dto.options) {
-        if (optionId) await tx.answerOption.update({ where: { id: optionId }, data: { text, order, isCorrect } });
-        else await tx.answerOption.create({ data: { questionId: id, text, order, isCorrect } });
+      for (const { id: optionId, text, order, isCorrect, imageFile } of dto.options) {
+        const data = { text, order, isCorrect, imageFile: imageFile ?? null };
+        if (optionId) await tx.answerOption.update({ where: { id: optionId }, data });
+        else await tx.answerOption.create({ data: { questionId: id, ...data } });
       }
       return tx.question.update({
         where: { id },
@@ -287,7 +297,9 @@ export class AdminService {
         include: { options: { orderBy: { order: 'asc' } } },
       });
     }));
-    if (question.imageFile && question.imageFile !== updated.imageFile) await removeQuestionImage(question.imageFile);
+    const stillUsed = new Set([updated.imageFile, ...updated.options.map((option) => option.imageFile)]);
+    const previous = [question.imageFile, ...question.options.map((option) => option.imageFile)];
+    await Promise.all(previous.filter((file) => file && !stillUsed.has(file)).map((file) => removeQuestionImage(file)));
     return updated;
   }
 
@@ -295,9 +307,16 @@ export class AdminService {
     const question = await this.prisma.question.findUnique({ where: { id } });
     if (!question) throw new NotFoundException('Savol topilmadi');
 
+    const images = await this.questionImages({ id });
     await this.deleteGuarded(() => this.prisma.question.delete({ where: { id } }), 'Bu savolga javoblar berilgan, uni o‘chirib bo‘lmaydi');
-    await removeQuestionImage(question.imageFile);
+    await Promise.all(images.map((file) => removeQuestionImage(file)));
     return { success: true };
+  }
+
+  /** O'chiriladigan savollar va ularning variantlariga tegishli rasm fayllari (o'chirish muvaffaqiyatli bo'lgandan keyin tozalanadi). */
+  private async questionImages(where: Prisma.QuestionWhereInput): Promise<string[]> {
+    const rows = await this.prisma.question.findMany({ where, select: { imageFile: true, options: { select: { imageFile: true } } } });
+    return rows.flatMap((row) => [row.imageFile, ...row.options.map((option) => option.imageFile)]).filter((file): file is string => !!file);
   }
 
   private async orderGuarded<T>(action: () => Promise<T>): Promise<T> {

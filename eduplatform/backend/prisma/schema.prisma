@@ -82,6 +82,8 @@ model AnswerOption {
   text       String
   isCorrect  Boolean         @default(false)
   order      Int
+  // Variant rasmi: savol rasmi bilan bir joyda (UPLOAD_DIR/questions)
+  imageFile  String?
   question   Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
   selectedIn AttemptAnswer[]
   createdAt  DateTime        @default(now())
