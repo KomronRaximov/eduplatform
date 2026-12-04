@@ -89,3 +89,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Formulalar: KaTeX qator balandligini buzmasin, MathLive maydoni forma ichida to'liq kenglikda. */
+.math-inline .katex { font-size: 1.08em; }
+.formula-field { display: block; width: 100%; min-height: 3.25rem; font-size: 1.5rem; padding: .25rem; border: 0; outline: none; color: #0f172a; background: #fff; }
+/* Sayt faqat yorug' rejimda: tizim qorong'i bo'lsa ham MathLive ranglari yorug' qolsin. */
+.formula-field { --contains-highlight-background-color: #f5f3ff; --contains-highlight-color: #7c3aed; --caret-color: #7c3aed; --selection-background-color: #ddd6fe; --selection-color: #0f172a; --placeholder-color: #7c3aed; }

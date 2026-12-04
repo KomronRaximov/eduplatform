@@ -15,6 +15,7 @@ const links: { href: string; label: string; icon: IconName }[] = [
   { href: '/tests', label: 'Testlar', icon: 'tests' },
   { href: '/history', label: 'Natijalar', icon: 'history' },
   { href: '/progress', label: 'Progress', icon: 'progress' },
+  { href: '/videos', label: 'Videolar', icon: 'video' },
   { href: '/chat', label: 'Chat', icon: 'chat' },
 ];
 
@@ -53,6 +54,6 @@ export function StudentLayout({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-[1440px] px-4 pb-28 pt-6 sm:px-6 md:px-8 md:pb-10 md:pt-9 xl:px-10">{children}</main>
     </div>
 
-    <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 rounded-2xl border border-white/60 bg-slate-950/95 p-1.5 shadow-2xl shadow-slate-900/25 backdrop-blur md:hidden">{links.map(link => <Link key={link.href} href={link.href} className={`relative flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition ${active(link.href) ? 'bg-violet-600 text-white' : 'text-slate-400'}`}><Icon name={link.icon} className="h-[18px] w-[18px]" />{link.href === '/chat' && <UnreadBadge count={unread} className="absolute right-1.5 top-0.5" />}<span className="truncate">{link.label}</span></Link>)}</nav>
+    <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-6 rounded-2xl border border-white/60 bg-slate-950/95 p-1.5 shadow-2xl shadow-slate-900/25 backdrop-blur md:hidden">{links.map(link => <Link key={link.href} href={link.href} className={`relative flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition ${active(link.href) ? 'bg-violet-600 text-white' : 'text-slate-400'}`}><Icon name={link.icon} className="h-[18px] w-[18px]" />{link.href === '/chat' && <UnreadBadge count={unread} className="absolute right-1.5 top-0.5" />}<span className="truncate">{link.label}</span></Link>)}</nav>
   </div>;
 }

@@ -8,6 +8,8 @@ describe('extractYoutubeId', () => {
     'https://www.youtube.com/embed/dQw4w9WgXcQ',
     'https://www.youtube.com/shorts/dQw4w9WgXcQ',
     'youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://www.youtube.com/live/dQw4w9WgXcQ?si=abc',
+    'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
   ])('extracts the id from %s', url => expect(extractYoutubeId(url)).toBe('dQw4w9WgXcQ'));
 
   it.each([

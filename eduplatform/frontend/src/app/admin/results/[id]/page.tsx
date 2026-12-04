@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { Icon } from '../../../../components/icons';
+import { MathText } from '../../../../components/math-text';
+import { QuestionImage } from '../../../../components/question-image';
 import { DifficultyBadge, ErrorBox, Loading, ProgressBar, StatCard } from '../../../../components/ui';
 import { api } from '../../../../lib/api';
 import { ResultDetail } from '../../../../types';
@@ -48,8 +50,8 @@ export default function AdminResultDetailPage() {
 
     <h2 className="mb-3 text-lg font-bold text-slate-900">Savollar bo‘yicha javoblar</h2>
     {!r.answers.length ? <p className="text-sm text-slate-500">Bu urinish uchun javoblar saqlanmagan.</p> : <ol className="space-y-3">{r.answers.map((answer, index) => <li key={answer.questionId} className={`card border-l-4 p-4 ${answer.isCorrect ? 'border-l-emerald-400' : 'border-l-rose-400'}`}>
-      <div className="flex items-start justify-between gap-3"><p className="font-semibold text-slate-900"><span className="mr-2 text-slate-400">{index + 1}.</span>{answer.text}</p><span className={`shrink-0 text-xs font-bold ${answer.isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>{answer.earned} / {answer.points} ball</span></div>
-      <ul className="mt-3 space-y-1.5">{answer.options.map(option => { const chosen = option.id === answer.selectedOptionId; const style = option.isCorrect ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : chosen ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-100 text-slate-600'; return <li key={option.id} className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${style}`}><span>{option.text}</span><span className="shrink-0 text-xs font-bold">{chosen && option.isCorrect ? 'Talaba tanlagan · to‘g‘ri' : chosen ? 'Talaba tanlagan' : option.isCorrect ? 'To‘g‘ri javob' : ''}</span></li>; })}</ul>
+      <div className="flex items-start justify-between gap-3"><p className="font-semibold text-slate-900"><span className="mr-2 text-slate-400">{index + 1}.</span><MathText text={answer.text} /></p><span className={`shrink-0 text-xs font-bold ${answer.isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>{answer.earned} / {answer.points} ball</span></div><QuestionImage file={answer.imageFile} className="max-h-48" />
+      <ul className="mt-3 space-y-1.5">{answer.options.map(option => { const chosen = option.id === answer.selectedOptionId; const style = option.isCorrect ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : chosen ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-100 text-slate-600'; return <li key={option.id} className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${style}`}><span><MathText text={option.text} /></span><span className="shrink-0 text-xs font-bold">{chosen && option.isCorrect ? 'Talaba tanlagan · to‘g‘ri' : chosen ? 'Talaba tanlagan' : option.isCorrect ? 'To‘g‘ri javob' : ''}</span></li>; })}</ul>
       {!answer.selectedOptionId && <p className="mt-2 text-xs font-semibold text-amber-600">Javob berilmagan</p>}
     </li>)}</ol>}
   </div>;

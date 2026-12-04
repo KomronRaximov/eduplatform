@@ -110,3 +110,21 @@ describe('AdminService last-admin protection', () => {
     expect(tx.user.delete).toHaveBeenCalled();
   });
 });
+
+describe('AdminService question images', () => {
+  const dto = (imageFile?: string) => ({ text: 'Savol', order: 1, imageFile, options: [{ text: 'A', order: 1, isCorrect: true }, { text: 'B', order: 2, isCorrect: false }] });
+  it('rejects a question whose image was never uploaded and writes nothing', async () => {
+    const prisma: any = { question: { create: jest.fn() } };
+    const service = new AdminService(prisma, files() as any);
+    jest.spyOn(service, 'test').mockResolvedValue({} as any);
+    await expect(service.createQuestion('t1', dto('0b4f5d3e-8f1c-4a0b-9c1d-2e3f4a5b6c7d.png') as any)).rejects.toThrow(BadRequestException);
+    expect(prisma.question.create).not.toHaveBeenCalled();
+  });
+  it('stores null when the question has no image', async () => {
+    const prisma: any = { question: { create: jest.fn().mockResolvedValue({ id: 'q1' }) } };
+    const service = new AdminService(prisma, files() as any);
+    jest.spyOn(service, 'test').mockResolvedValue({} as any);
+    await service.createQuestion('t1', dto() as any);
+    expect(prisma.question.create.mock.calls[0][0].data.imageFile).toBeNull();
+  });
+});

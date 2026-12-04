@@ -69,7 +69,7 @@ export class ResultsService {
         ...listInclude,
         answers: {
           include: {
-            question: { select: { id: true, text: true, order: true, points: true, options: { select: { id: true, text: true, order: true, isCorrect: true }, orderBy: { order: 'asc' } } } },
+            question: { select: { id: true, text: true, imageFile: true, order: true, points: true, options: { select: { id: true, text: true, order: true, isCorrect: true }, orderBy: { order: 'asc' } } } },
           },
         },
         practiceQuestions: { select: { questionId: true, order: true } },
@@ -81,7 +81,7 @@ export class ResultsService {
     const sortKey = (questionId: string, order: number) => (attempt.isPractice ? practiceOrder.get(questionId) ?? order : order);
     const answers = [...attempt.answers]
       .sort((a, b) => sortKey(a.questionId, a.question.order) - sortKey(b.questionId, b.question.order))
-      .map(a => ({ questionId: a.questionId, text: a.question.text, points: a.question.points, earned: a.points, isCorrect: a.isCorrect, selectedOptionId: a.selectedOptionId, options: a.question.options }));
+      .map(a => ({ questionId: a.questionId, text: a.question.text, imageFile: a.question.imageFile, points: a.question.points, earned: a.points, isCorrect: a.isCorrect, selectedOptionId: a.selectedOptionId, options: a.question.options }));
 
     const { answers: _raw, practiceQuestions: _order, ...rest } = attempt;
     return { ...rest, answers, passPercentage: PASS_PERCENTAGE };

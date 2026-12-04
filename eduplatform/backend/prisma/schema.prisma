@@ -62,6 +62,8 @@ model Question {
   text            String
   order           Int
   points          Int                       @default(1)
+  // Savol rasmi: UPLOAD_DIR/questions ichidagi fayl nomi, /api/uploads/questions/<nom> orqali beriladi
+  imageFile       String?
   test            Test                      @relation(fields: [testId], references: [id], onDelete: Cascade)
   options         AnswerOption[]
   answers         AttemptAnswer[]

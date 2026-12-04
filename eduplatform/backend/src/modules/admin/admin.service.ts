@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { UserRole } from '../../common/types/database.enums';
 import { PrismaService } from '../../prisma/prisma.service';
 import { VideoFilesService } from '../videos/video-files.service';
+import { questionImageExists, removeQuestionImage } from './question-images';
 import {
   CreateQuestionDto,
   CreateTestDto,
@@ -231,6 +232,10 @@ export class AdminService {
     if (dto.options.filter((option) => option.isCorrect).length !== 1) {
       throw new BadRequestException('Aynan bitta togri javob bolishi kerak');
     }
+
+    if (dto.imageFile && !questionImageExists(dto.imageFile)) {
+      throw new BadRequestException('Savol rasmi topilmadi, rasmni qayta yuklang');
+    }
   }
 
   async createQuestion(testId: string, dto: CreateQuestionDto) {
@@ -240,6 +245,7 @@ export class AdminService {
       data: {
         testId,
         text: dto.text,
+        imageFile: dto.imageFile ?? null,
         order: dto.order,
         points: dto.points ?? 1,
         options: { create: dto.options },
@@ -253,12 +259,13 @@ export class AdminService {
     if (!question) throw new NotFoundException('Savol topilmadi');
 
     this.validateOptions(dto);
-    return this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
       await tx.answerOption.deleteMany({ where: { questionId: id } });
       return tx.question.update({
         where: { id },
         data: {
           text: dto.text,
+          imageFile: dto.imageFile ?? null,
           order: dto.order,
           points: dto.points ?? 1,
           options: { create: dto.options },
@@ -266,6 +273,8 @@ export class AdminService {
         include: { options: true },
       });
     });
+    if (question.imageFile && question.imageFile !== updated.imageFile) await removeQuestionImage(question.imageFile);
+    return updated;
   }
 
   async deleteQuestion(id: string) {
@@ -273,6 +282,7 @@ export class AdminService {
     if (!question) throw new NotFoundException('Savol topilmadi');
 
     await this.deleteGuarded(() => this.prisma.question.delete({ where: { id } }), 'Bu savolga javoblar berilgan, uni o‘chirib bo‘lmaydi');
+    await removeQuestionImage(question.imageFile);
     return { success: true };
   }
 
