@@ -128,3 +128,37 @@ describe('AdminService question images', () => {
     expect(prisma.question.create.mock.calls[0][0].data.imageFile).toBeNull();
   });
 });
+
+describe('AdminService.updateQuestion keeps existing options', () => {
+  const make = (txOverrides: any = {}) => {
+    const tx: any = {
+      answerOption: { deleteMany: jest.fn().mockResolvedValue({}), update: jest.fn().mockResolvedValue({}), create: jest.fn().mockResolvedValue({}) },
+      question: { update: jest.fn().mockResolvedValue({ id: 'q1', imageFile: null, options: [] }) },
+      ...txOverrides,
+    };
+    const prisma: any = { question: { findUnique: jest.fn().mockResolvedValue({ id: 'q1', imageFile: null, options: [{ id: 'o1' }, { id: 'o2' }, { id: 'o3' }] }) }, $transaction: jest.fn((fn: any) => fn(tx)) };
+    return { service: new AdminService(prisma, files() as any), prisma, tx };
+  };
+  const dto = (options: any[]) => ({ text: 'Yangi matn', order: 2, points: 3, options });
+
+  it('updates kept options in place, creates new ones and deletes only the removed ones', async () => {
+    const { service, tx } = make();
+    await service.updateQuestion('q1', dto([{ id: 'o2', text: 'B', order: 1, isCorrect: true }, { id: 'o1', text: 'A', order: 2, isCorrect: false }, { text: 'Yangi', order: 3, isCorrect: false }]) as any);
+    expect(tx.answerOption.deleteMany).toHaveBeenCalledWith({ where: { questionId: 'q1', id: { notIn: ['o2', 'o1'] } } });
+    expect(tx.answerOption.update.mock.calls.map((c: any) => [c[0].where.id, c[0].data])).toEqual([['o2', { text: 'B', order: 1, isCorrect: true }], ['o1', { text: 'A', order: 2, isCorrect: false }]]);
+    expect(tx.answerOption.create).toHaveBeenCalledWith({ data: { questionId: 'q1', text: 'Yangi', order: 3, isCorrect: false } });
+    expect(tx.question.update.mock.calls[0][0].data).toEqual({ text: 'Yangi matn', imageFile: null, order: 2, points: 3 });
+  });
+
+  it('rejects an option id from another question and changes nothing', async () => {
+    const { service, prisma } = make();
+    await expect(service.updateQuestion('q1', dto([{ id: 'boshqa', text: 'A', order: 1, isCorrect: true }, { text: 'B', order: 2, isCorrect: false }]) as any)).rejects.toThrow(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 when the order number is already taken', async () => {
+    const taken = new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' });
+    const { service } = make({ question: { update: jest.fn().mockRejectedValue(taken) } });
+    await expect(service.updateQuestion('q1', dto([{ id: 'o1', text: 'A', order: 1, isCorrect: true }, { id: 'o2', text: 'B', order: 2, isCorrect: false }]) as any)).rejects.toThrow(ConflictException);
+  });
+});

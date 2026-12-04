@@ -241,26 +241,41 @@ export class AdminService {
   async createQuestion(testId: string, dto: CreateQuestionDto) {
     await this.test(testId);
     this.validateOptions(dto);
-    return this.prisma.question.create({
+    const options = dto.options.map(({ text, order, isCorrect }) => ({ text, order, isCorrect }));
+    return this.orderGuarded(() => this.prisma.question.create({
       data: {
         testId,
         text: dto.text,
         imageFile: dto.imageFile ?? null,
         order: dto.order,
         points: dto.points ?? 1,
-        options: { create: dto.options },
+        options: { create: options },
       },
       include: { options: true },
-    });
+    }));
   }
 
+  /**
+   * To'liq saqlash (PUT ma'nosida): savol matni, rasm, tartib, ball va variantlar ro'yxati to'liq almashtiriladi.
+   * `id` berilgan variant joyida yangilanadi — talabalarning eski javoblari shu variantga bog'liq qoladi;
+   * `id`siz variant yangi yaratiladi, ro'yxatda yo'q variant o'chiriladi.
+   */
   async updateQuestion(id: string, dto: UpdateQuestionDto) {
-    const question = await this.prisma.question.findUnique({ where: { id } });
+    const question = await this.prisma.question.findUnique({ where: { id }, include: { options: { select: { id: true } } } });
     if (!question) throw new NotFoundException('Savol topilmadi');
 
     this.validateOptions(dto);
-    const updated = await this.prisma.$transaction(async (tx) => {
-      await tx.answerOption.deleteMany({ where: { questionId: id } });
+    const ownIds = new Set(question.options.map((option) => option.id));
+    const keptIds = dto.options.flatMap((option) => (option.id ? [option.id] : []));
+    if (keptIds.some((optionId) => !ownIds.has(optionId)) || new Set(keptIds).size !== keptIds.length) {
+      throw new BadRequestException('Javob varianti savolga tegishli emas');
+    }
+    const updated = await this.orderGuarded(() => this.prisma.$transaction(async (tx) => {
+      await tx.answerOption.deleteMany({ where: { questionId: id, id: { notIn: keptIds } } });
+      for (const { id: optionId, text, order, isCorrect } of dto.options) {
+        if (optionId) await tx.answerOption.update({ where: { id: optionId }, data: { text, order, isCorrect } });
+        else await tx.answerOption.create({ data: { questionId: id, text, order, isCorrect } });
+      }
       return tx.question.update({
         where: { id },
         data: {
@@ -268,11 +283,10 @@ export class AdminService {
           imageFile: dto.imageFile ?? null,
           order: dto.order,
           points: dto.points ?? 1,
-          options: { create: dto.options },
         },
-        include: { options: true },
+        include: { options: { orderBy: { order: 'asc' } } },
       });
-    });
+    }));
     if (question.imageFile && question.imageFile !== updated.imageFile) await removeQuestionImage(question.imageFile);
     return updated;
   }
@@ -284,6 +298,13 @@ export class AdminService {
     await this.deleteGuarded(() => this.prisma.question.delete({ where: { id } }), 'Bu savolga javoblar berilgan, uni o‘chirib bo‘lmaydi');
     await removeQuestionImage(question.imageFile);
     return { success: true };
+  }
+
+  private async orderGuarded<T>(action: () => Promise<T>): Promise<T> {
+    try { return await action(); } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('Bu tartib raqamli savol testda allaqachon bor');
+      throw error;
+    }
   }
 
   private async deleteGuarded(action: () => Promise<unknown>, message: string) {
